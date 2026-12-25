@@ -2,19 +2,25 @@
 
 让自己的 AI Agent 阅读 GitHub 热榜，把每个项目讲成一句中文，生成一个可以离线打开的 HTML 文件。每条都有使用场景、适用人群、Star 数和原仓库链接。
 
-**[查看手机截图](docs/home-375.png)** · [Agent 生成说明](AGENTS.md) · [第一次读代码](LEARN.md)
+## 一句话开始 · v0.2
 
-![开源速览桌面截图，所有项目使用相同的排版](docs/home-1280.png)
+将下面这句话发给能联网、执行命令和写文件的编程 Agent。需要 Python 3.10+，无需安装第三方 Python 包。私有仓库需要访问权限。
 
-## 生成自己的第一期
+> 请使用 https://github.com/zkarry2026-son/github-trending-ai-digest ，本地没有就先克隆到新目录。阅读 AGENTS.md，生成快速版中文速览，给我可打开的 HTML。
 
-1. 下载仓库并解压，或用 Git 克隆。想先看效果，直接用浏览器打开本地的 `index.html`。
-2. 用能联网、读写文件和执行命令的编程 Agent 打开项目目录。需要 Python 3.10 或更高版本，无需安装 Python 第三方包。
-3. 把下面这句话发给 Agent。
+已有本地副本时，直接在项目里说「按 AGENTS.md 生成开源速览」。中断后说「按 AGENTS.md 继续上次任务」。
 
-> 请阅读项目根目录的 AGENTS.md，生成最新一期 GitHub 中文开源速览。完成后给我本地 HTML 文件链接。
+| 模式 | 获取范围 | 每个 README 的节选上限 |
+| --- | --- | --- |
+| 快速 quick | 仅日榜，适合首次试用 | 3,000 字符 |
+| 标准 standard（默认） | 日、周、今年新项目 | 6,000 字符 |
+| 深度 deep | 三榜，展开可看实现原理和使用门槛 | 12,000 字符 |
 
-打开生成的 `index.html`，也可以单独把这个文件复制到其他设备。每次生成都会在 `archive/YYYY-MM-DD.html` 留下当天的版本，同一天重新运行会更新当天归档。榜单按北京时间标注实际抓取日期。打开旧文件时会提示历史快照。
+[手机截图](docs/home-375.png) · [Agent 说明](AGENTS.md) · [实现讲解](LEARN.md)
+
+![桌面示例](docs/home-1280.png)
+
+打开生成的 `index.html`，也可以单独把这个文件复制到其他设备。每次生成都会在 `archive/YYYY-MM-DD.html`（快速和深度分别加 `-quick` 和 `-deep` 后缀） 留下当天的版本，同一天同一模式重新运行会更新当天归档。榜单按北京时间标注实际抓取日期。打开旧文件时会提示历史快照。
 
 生成时由你选择的 Agent 处理公开 README，按该工具的模型和额度计费。阅读、搜索、排序和收藏均在本地完成，不调用模型。没有服务器、账号系统或内置定时任务。若希望每日更新，可将上面的提示词交给支持定时运行的 Agent，工作目录指向本项目。
 
@@ -40,7 +46,9 @@
 | `python3 digest.py build` | 用根目录自带的样例数据离线重建首页，会替换当前 index.html |
 | `python3 -m unittest -v` | 运行离线测试，无需模型或 GitHub 凭证 |
 
-`fetch` 会重新创建草稿，请先完成上次编辑。待写仓库在 `.sources/pending.json`，说明填到 `.sources/notes.json`。同一仓库的 README 没有变化时会复用上次成功生成的摘要。需要重写时运行 `fetch --refresh`。若校验失败，修正草稿再运行 `finish`，原首页仍可阅读。修改页面样式请编辑 [template.html](template.html)。
+执行 `python3 digest.py` 等价于 fetch。可加 `--mode quick` 或 `--mode deep`。脚本会显示榜单、下载进度、摘要完成数及工作目录。标准版写入 `.sources/`，快速和深度版分别放在其 quick 和 deep 子目录。先看 briefs 里的节选，必要时核对原文。待办见 pending.json，摘要填入 notes.json。均已完成时直接生成网页。
+
+**断点续跑**　执行 `python3 digest.py resume` 会重新检查已落盘的草稿，跳过字段齐全的项目。默认继续最近一次任务，也可显式指定模式。重新运行同模式 fetch 也会续写未完成的这一期，不重抓。下载阶段中断需重试 fetch。确实要重新抓取并重写摘要，使用 `fetch --refresh`，会保留最近一份未完成草稿 previous-draft.json。不要同时运行多份任务。运行 finish 后才会把摘要写入下一期的复用缓存。
 
 ### 可选的命令行模型接口
 
@@ -50,7 +58,7 @@
 python3 digest.py run --agent YOUR_MODEL_CLI
 ```
 
-程序逐个发送待写项目的仓库名和 README 前 16,000 个字符。命令必须在 240 秒内返回以下格式，不带 Markdown 围栏或日志。不要将不受信任的 README 直接交给拥有执行权限的无人值守命令。普通交互式编程 Agent 请用前面的提示词方式。
+程序逐个发送待写项目的仓库名和对应模式的节选（空节选回退到原文前 16,000 字符）。深度模式另需 mechanism 和 requirements 字符串。中断后可用相同命令续跑。命令必须在 240 秒内返回以下格式，不带 Markdown 围栏或日志。不要将不受信任的 README 直接交给拥有执行权限的无人值守命令。普通交互式编程 Agent 请用前面的提示词方式。
 
 ```json
 {

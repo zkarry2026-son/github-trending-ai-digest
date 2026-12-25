@@ -199,6 +199,9 @@ try {
 }
 
 // 同一个仓库可能出现在多个榜单里。收藏只显示一份，采用最近的快照。
+for (const button of document.querySelectorAll('[data-view]')) {
+  button.hidden = button.dataset.view !== 'saved' && !data[button.dataset.view];
+}
 const catalog = new Map();
 for (const group of Object.values(data).sort((a,b) => a.time.localeCompare(b.time))) {
   for (const project of group.rows) catalog.set(project.repo, project);
@@ -212,7 +215,7 @@ function findProjects(query, sort) {
 
   const projects = source.filter(project => {
     const {headline, repo, summary, category, lang, example, audience} = project;
-    const text = [headline, repo, summary, category, lang, example, audience].join(' ');
+    const text = [headline, repo, summary, category, lang, example, audience, project.mechanism, project.requirements].join(' ');
     return text.toLowerCase().includes(query);
   });
 
@@ -264,10 +267,11 @@ function projectHTML(project, index) {
           ${projectStats(project)}
         </div>
         <details>
-          <summary>怎么用 · 适合谁 ${icon('down')}</summary>
+          <summary>怎么用 · 适合谁${project.mechanism ? ' · 原理与门槛' : ''} ${icon('down')}</summary>
           <div class="more">
             <p><b>怎么用</b>${esc(project.example)}</p>
             <p><b>适合谁</b>${esc(project.audience)}</p>
+            ${project.mechanism ? `<p><b>实现原理</b>${esc(project.mechanism)}</p><p><b>使用门槛</b>${esc(project.requirements)}</p>` : ''}
             <a href="${url}#readme" target="_blank" rel="noopener">查看 README ${icon('external')}</a>
           </div>
         </details>
@@ -300,7 +304,7 @@ function updateIssue(count) {
     year: '今年创建的非 Fork 公开仓库，超过 1 万 Star，按总数取前十',
     saved: '本机收藏 · 仅展示本期收录项目'
   };
-  $('.caption span').textContent = labels[view] + '　/　' + count + ' 个项目'
+  $('.caption span').textContent = labels[view] + ' · 标准版　/　' + count + ' 个项目'
     + (old ? ' · 历史快照，数据截至 ' + date : '')
     + (persistent ? '' : ' · 收藏仅本次有效');
   const source = year ? 'GitHub 仓库搜索' : 'GitHub Trending';
