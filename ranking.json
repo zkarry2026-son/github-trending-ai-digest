@@ -1,0 +1,251 @@
+{
+  "daily": {
+    "time": "2026-12-26 00:38",
+    "rows": [
+      {
+        "repo": "ccch1mneyyy/dsh-Go",
+        "stars": 77138,
+        "gain": 2386,
+        "lang": "Dart"
+      },
+      {
+        "repo": "google-gemini/demolab",
+        "stars": 9966,
+        "gain": 882,
+        "lang": "JavaScript"
+      },
+      {
+        "repo": "alibaba/open-code-review",
+        "stars": 61158,
+        "gain": 455,
+        "lang": "Go"
+      },
+      {
+        "repo": "mlflow/mlflow",
+        "stars": 30201,
+        "gain": 95,
+        "lang": "Python"
+      },
+      {
+        "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+        "stars": 171374,
+        "gain": 1963,
+        "lang": "Python"
+      },
+      {
+        "repo": "kalil0321/reverse-api-engineer",
+        "stars": 11085,
+        "gain": 1522,
+        "lang": "Python"
+      },
+      {
+        "repo": "Gamer92000/echo-dot-assist",
+        "stars": 3615,
+        "gain": 293,
+        "lang": "C"
+      },
+      {
+        "repo": "ccch1mneyyy/dsh-TUI",
+        "stars": 9581,
+        "gain": 55,
+        "lang": "TypeScript"
+      },
+      {
+        "repo": "pydantic/monty",
+        "stars": 10110,
+        "gain": 281,
+        "lang": "Rust"
+      },
+      {
+        "repo": "armanlife/arman-vpn-client",
+        "stars": 2306,
+        "gain": 396,
+        "lang": "Go"
+      },
+      {
+        "repo": "thesysdev/openui",
+        "stars": 25691,
+        "gain": 301,
+        "lang": "TypeScript"
+      },
+      {
+        "repo": "BerriAI/litellm",
+        "stars": 65976,
+        "gain": 267,
+        "lang": "Python"
+      },
+      {
+        "repo": "0x0funky/agent-sprite-forge",
+        "stars": 7287,
+        "gain": 127,
+        "lang": "Python"
+      },
+      {
+        "repo": "pingdotgg/t3code",
+        "stars": 111868,
+        "gain": 1283,
+        "lang": "TypeScript"
+      }
+    ]
+  },
+  "weekly": {
+    "time": "2026-12-26 00:38",
+    "rows": [
+      {
+        "repo": "Leonxlnx/cinetic",
+        "stars": 12726,
+        "gain": 9476,
+        "lang": "TypeScript"
+      },
+      {
+        "repo": "deepseek-ai/3FS",
+        "stars": 12780,
+        "gain": 2094,
+        "lang": "C++"
+      },
+      {
+        "repo": "kalil0321/reverse-api-engineer",
+        "stars": 11085,
+        "gain": 3416,
+        "lang": "Python"
+      },
+      {
+        "repo": "fastrepl/anarlog",
+        "stars": 14419,
+        "gain": 3757,
+        "lang": "Rust"
+      },
+      {
+        "repo": "shanraisshan/claude-code-best-practice",
+        "stars": 75838,
+        "gain": 3798,
+        "lang": "HTML"
+      },
+      {
+        "repo": "NVIDIA/garak",
+        "stars": 13187,
+        "gain": 2487,
+        "lang": "Python"
+      },
+      {
+        "repo": "HKUDS/Vibe-Trading",
+        "stars": 43682,
+        "gain": 3183,
+        "lang": "Python"
+      },
+      {
+        "repo": "sickn33/agentic-awesome-skills",
+        "stars": 55030,
+        "gain": 3231,
+        "lang": "Python"
+      },
+      {
+        "repo": "Ray-lea/Argus",
+        "stars": 37075,
+        "gain": 11887,
+        "lang": "Rust"
+      },
+      {
+        "repo": "immich-app/immich",
+        "stars": 124022,
+        "gain": 2210,
+        "lang": "TypeScript"
+      },
+      {
+        "repo": "anomalyco/rune",
+        "stars": 14614,
+        "gain": 3444,
+        "lang": "Rust"
+      },
+      {
+        "repo": "google-gemini/gemini-skills",
+        "stars": 8162,
+        "gain": 2406,
+        "lang": "Python"
+      },
+      {
+        "repo": "1jehuang/jcode",
+        "stars": 24057,
+        "gain": 1402,
+        "lang": "Rust"
+      },
+      {
+        "repo": "0x4m4/hexstrike-ai",
+        "stars": 16818,
+        "gain": 2115,
+        "lang": "Python"
+      },
+      {
+        "repo": "Jakubantalik/transitions.dev",
+        "stars": 8003,
+        "gain": 1036,
+        "lang": "HTML"
+      }
+    ]
+  },
+  "year": {
+    "time": "2026-12-26 00:38",
+    "rows": [
+      {
+        "repo": "morluto/rea",
+        "stars": 510574,
+        "created": "2026-04-14",
+        "lang": "TypeScript"
+      },
+      {
+        "repo": "mattpocock/skills",
+        "stars": 357366,
+        "created": "2026-02-03",
+        "lang": "Shell"
+      },
+      {
+        "repo": "affaan-m/ECC",
+        "stars": 328638,
+        "created": "2026-01-18",
+        "lang": "JavaScript"
+      },
+      {
+        "repo": "deepseek-ai/deepseek-harness",
+        "stars": 300241,
+        "created": "2026-08-13",
+        "lang": "TypeScript"
+      },
+      {
+        "repo": "multica-ai/andrej-karpathy-skills",
+        "stars": 243139,
+        "created": "2026-01-27",
+        "lang": "未标注"
+      },
+      {
+        "repo": "DietrichGebert/ponytail",
+        "stars": 219602,
+        "created": "2026-06-12",
+        "lang": "JavaScript"
+      },
+      {
+        "repo": "stablyai/orca",
+        "stars": 212990,
+        "created": "2026-03-17",
+        "lang": "TypeScript"
+      },
+      {
+        "repo": "ultraworkers/claw-code",
+        "stars": 194091,
+        "created": "2026-03-31",
+        "lang": "Rust"
+      },
+      {
+        "repo": "Graphify-Labs/graphify",
+        "stars": 164874,
+        "created": "2026-04-03",
+        "lang": "Python"
+      },
+      {
+        "repo": "VoltAgent/awesome-design-md",
+        "stars": 146168,
+        "created": "2026-03-31",
+        "lang": "未标注"
+      }
+    ]
+  }
+}

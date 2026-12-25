@@ -1,0 +1,10 @@
+.sources/
+__pycache__/
+index.tmp
+archive/
+design-preview/
+.env
+.env.*
+*.zip
+*.bundle
+.DS_Store
