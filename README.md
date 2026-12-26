@@ -2,6 +2,14 @@
 
 让自己的 AI Agent 阅读 GitHub 热榜，把每个项目讲成一句中文，生成一个可以离线打开的 HTML 文件。每条都有使用场景、适用人群、Star 数和原仓库链接。
 
+## 直接阅读 · v0.4
+
+[打开开源速览](https://zkarry2026-son.github.io/github-trending-digest-pages/) · [公开网页仓库](https://github.com/zkarry2026-son/github-trending-digest-pages)
+
+无需登录、安装或提供模型额度。每天计划在北京时间 09:00 开始生成标准版，页面底部标明实际抓取时间。没有成功更新时，网站会保留上次发布的内容。
+
+想自己生成不同版本或保留个人历史，可以继续使用独立 Skill。[维护者的每日发布流程](DAILY.md) 在单独目录运行，只发布公开日报。安装 Skill 不会启用发布或定时任务。
+
 ## 安装开源速览 Skill · v0.3
 
 需要 Python 3.10+ 和能联网、执行命令、写文件的 Agent。选下面一种方式即可。

@@ -8,3 +8,5 @@ design-preview/
 *.zip
 *.bundle
 .DS_Store
+
+.daily/
