@@ -38,7 +38,12 @@ svg{display:block;flex:none}
 h1{font:900 clamp(30px,4vw,50px)/1.15 var(--display);letter-spacing:-.05em}
 .logo{color:var(--accent);width:49px;height:49px}
 .en{font:700 13px/1.14 var(--mono);letter-spacing:.04em;text-transform:uppercase}
-.issue{text-align:right;font:14px/1.6 var(--mono);letter-spacing:.04em}
+.issue{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.picker{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.picker select{font-size:15px;font-weight:600;color:var(--ink);padding:0 5px;border-bottom:1px solid var(--rule);border-radius:0}
+#edition-date{font-family:var(--mono);letter-spacing:.015em}
+#edition-mode{color:var(--accent)}
+@media(max-width:950px){.bar{flex-wrap:wrap}.issue{gap:8px}}
 .source{font:14px/1.4 var(--sans);min-height:44px;justify-content:flex-end;gap:4px;color:var(--muted)}
 .tools{justify-content:space-between;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);font-size:15px;flex-wrap:wrap;gap:0 12px}
 .controls{gap:clamp(14px,2.7vw,36px)}
@@ -106,9 +111,14 @@ footer{text-align:center;color:var(--muted);font-size:13px;border-top:2px solid 
  .search{flex:1;min-width:0}
 .search input{width:100%}
  .controls button{min-height:46px}
- .issue{font-size:12px}
+ .issue{width:100%;justify-content:space-between;gap:4px}
+ .bar{gap:5px}
+ .picker{gap:4px;font-size:13px}
+ .picker select{padding:0;font-size:14px}
+ .issue .source{font-size:13px}
+
  .en{display:none}
- .bar{padding:14px 0}
+ .bar{padding:14px 0 6px}
  .logo{width:32px;height:32px}
  .brand{gap:8px}
  h1{font-size:29px}
@@ -137,7 +147,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;border-top:2px solid 
       <div class="en">GitHub Trending<br>AI Digest</div>
     </div>
     <div class="issue">
-      <div id="date"></div>
+      <div class="picker">
+        <label for="edition-date">历史日期</label>
+        <select id="edition-date" title="选择已归档的日期"></select>
+        <select id="edition-mode" aria-label="当日版本"></select>
+      </div>
       <a class="source" target="_blank" rel="noopener">数据来源</a>
     </div>
   </header>
@@ -154,7 +168,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;border-top:2px solid 
         <label class="search">
           <input type="search" aria-label="搜索项目、用途和人群" placeholder="搜项目、用途或人群">
         </label>
-        <label class="flex"><select aria-label="排序"></select></label>
+        <label class="flex"><select id="sort" aria-label="排序"></select></label>
       </div>
     </div>
     <div class="caption flex">
@@ -169,6 +183,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;border-top:2px solid 
 <script>
 // digest.py 在生成首页时把三份榜单填到这里。
 const data = /*DATA*/;
+const editions = [[/*MODE*/, data], .../*HISTORY*/];
+let current = data;
+let editionMode = editions[0][0];
 const $=s=>document.querySelector(s);
 const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
 const paths={
@@ -182,7 +199,7 @@ const paths={
 const icon=id=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[id]+'"/></svg>';
 $('.source').insertAdjacentHTML('beforeend',icon('external'));
 $('.search').insertAdjacentHTML('afterbegin',icon('search'));
-$('select').insertAdjacentHTML('beforebegin',icon('sort'));
+$('#sort').insertAdjacentHTML('beforebegin',icon('sort'));
 $('[data-view=saved]').insertAdjacentHTML('afterbegin',icon('bookmark'));
 $('.logo').innerHTML = repeat(12,i=>'<path d="M21 1h6l-1 17h-4Z" transform="rotate('+i*30+' 24 24)"/>');
 
@@ -198,20 +215,40 @@ try {
   persistent = false;
 }
 
-// 同一个仓库可能出现在多个榜单里。收藏只显示一份，采用最近的快照。
-for (const button of document.querySelectorAll('[data-view]')) {
-  button.hidden = button.dataset.view !== 'saved' && !data[button.dataset.view];
-}
+// 归档随首页一起带走，切换日期无需从 file:// 读取其他文件。
 const catalog = new Map();
-for (const group of Object.values(data).sort((a,b) => a.time.localeCompare(b.time))) {
-  for (const project of group.rows) catalog.set(project.repo, project);
+const datePicker = $('#edition-date');
+const modePicker = $('#edition-mode');
+const issueDay = issue => issue.daily.time.slice(0, 10);
+const dates = [...new Set(editions.map(([,issue]) => issueDay(issue)))].sort().reverse();
+datePicker.replaceChildren(...dates.map(day => new Option(day, day)));
+datePicker.value = issueDay(current);
+
+function selectDate() {
+  const matches = editions.filter(([,issue]) => issueDay(issue) === datePicker.value);
+  modePicker.replaceChildren(...matches.map(([mode]) => new Option(mode + '版', mode)));
+  if (matches.some(([mode]) => mode === editionMode)) modePicker.value = editionMode;
+  selectEdition();
+}
+
+function selectEdition() {
+  [editionMode, current] = editions.find(([mode, issue]) =>
+    issueDay(issue) === datePicker.value && mode === modePicker.value);
+  catalog.clear();
+  for (const group of Object.values(current).sort((a,b) => a.time.localeCompare(b.time))) {
+    for (const project of group.rows) catalog.set(project.repo, project);
+  }
+  for (const button of document.querySelectorAll('[data-view]')) {
+    button.hidden = button.dataset.view !== 'saved' && !current[button.dataset.view];
+  }
+  changeView(view === 'saved' || current[view] ? view : 'daily');
 }
 
 // 2. 搜索和排序。filter 会返回新数组，排序不会改变原榜排名。
 function findProjects(query, sort) {
   const source = view === 'saved'
     ? [...saved].map(repo => catalog.get(repo)).filter(Boolean)
-    : data[view].rows;
+    : current[view].rows;
 
   const projects = source.filter(project => {
     const {headline, repo, summary, category, lang, example, audience} = project;
@@ -285,11 +322,16 @@ function beijingDate() {
 }
 
 function updateIssue(count) {
-  const group = data[view];
+  const group = current[view];
   const local = view === 'saved';
   const year = view === 'year';
   const date = local ? '' : group.time.slice(0,10);
-  $('#date').textContent = local ? '本地收藏' : date.replaceAll('-', ' . ');
+  const oldDay = issueDay(current) !== beijingDate();
+  $('[data-view=daily]').textContent = oldDay ? '当日' : '今日';
+  $('[data-view=weekly]').textContent = oldDay ? '当周' : '本周';
+  $('[data-view=year]').textContent = oldDay ? '当年新项目' : '今年新项目';
+  gainLabel.daily = oldDay ? '当日' : '今日';
+  gainLabel.weekly = oldDay ? '当周' : '本周';
   const old = !local && date !== beijingDate();
   $('.source').hidden = local;
   if (year) {
@@ -301,10 +343,10 @@ function updateIssue(count) {
   const labels = {
     daily: 'GitHub Trending 日榜',
     weekly: 'GitHub Trending 周榜',
-    year: '今年创建的非 Fork 公开仓库，超过 1 万 Star，按总数取前十',
+    year: '当年创建的非 Fork 公开仓库，超过 1 万 Star，按总数取前十',
     saved: '本机收藏 · 仅展示本期收录项目'
   };
-  $('.caption span').textContent = labels[view] + ' · <!--MODE-->版　/　' + count + ' 个项目'
+  $('.caption span').textContent = labels[view] + ' · ' + editionMode + '版　/　' + count + ' 个项目'
     + (old ? ' · 历史快照，数据截至 ' + date : '')
     + (persistent ? '' : ' · 收藏仅本次有效');
   const source = year ? 'GitHub 仓库搜索' : 'GitHub Trending';
@@ -316,12 +358,12 @@ function updateIssue(count) {
 // 4. 把当前选择变成屏幕上的项目列表。
 function render() {
   const query = $('input').value.trim().toLowerCase();
-  const sort = $('select').value;
+  const sort = $('#sort').value;
   const projects = findProjects(query, sort);
 
   updateIssue(projects.length);
   $('#clear').hidden = !query;
-  const emptyText = query ? '没有匹配的项目，换个关键词试试。' : view === 'year' ? '今年暂时没有符合条件的项目。' : '本期暂无收藏。点击项目旁的书签即可收藏。';
+  const emptyText = query ? '没有匹配的项目，换个关键词试试。' : view === 'year' ? '该年暂时没有符合条件的项目。' : '本期暂无收藏。点击项目旁的书签即可收藏。';
   $('#list').innerHTML = projects.map(projectHTML).join('') || '<p class="empty">' + emptyText + '</p>';
 }
 
@@ -336,7 +378,7 @@ function changeView(next) {
     year:   {'': '总 Star 最多', created: '最近创建'},
     saved:  {'': '收藏顺序', stars: '总 Star 最多'}
   };
-  $('select').replaceChildren(...Object.entries(options[view]).map(([key, label]) => new Option(label, key)));
+  $('#sort').replaceChildren(...Object.entries(options[view]).map(([key, label]) => new Option(label, key)));
   render();
 }
 
@@ -345,7 +387,7 @@ for (const button of document.querySelectorAll('[data-view]')) {
   button.onclick = () => changeView(button.dataset.view);
 }
 $('input').oninput = render;
-$('select').onchange = render;
+$('#sort').onchange = render;
 $('#clear').onclick = () => {
   $('input').value = '';
   $('input').focus();
@@ -378,7 +420,9 @@ $('#list').onclick = event => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) updateIssue(document.querySelectorAll('article').length);
 });
-changeView('daily');
+datePicker.onchange = selectDate;
+modePicker.onchange = selectEdition;
+selectDate();
 </script>
 </body>
 </html>

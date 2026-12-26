@@ -1,12 +1,16 @@
 """Offline checks. Run with python3 -m unittest."""
 import json
+import subprocess
 import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from zipfile import ZipFile
 
-import digest as d
+from package_skill import package
+
+from digest import engine as d
 
 
 class DigestTests(unittest.TestCase):
@@ -14,7 +18,6 @@ class DigestTests(unittest.TestCase):
         self.temp = TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         root = Path(self.temp.name)
-        (root / 'template.html').write_bytes((d.ROOT / 'template.html').read_bytes())
         overrides = patch.multiple(d, ROOT=root, CACHE=root / '.sources')
         overrides.start()
         self.addCleanup(overrides.stop)
@@ -95,7 +98,7 @@ class DigestTests(unittest.TestCase):
             note = dict(self.note, mechanism='索引查询', requirements='联网')
             html = d.render(self.data, {self.repo: note})
             self.assertIn('索引查询', html)
-            self.assertIn('深度版', html)
+            self.assertIn('["深度", data]', html)
 
     def test_excerpt(self):
         doc = ('<img\nsrc="banner.png">\n' + 'a'*5000 +
@@ -107,6 +110,71 @@ class DigestTests(unittest.TestCase):
         self.assertIn('需要联网', brief)
         for noise in ('banner.png', 'hidden', 'ignored'):
             self.assertNotIn(noise, brief)
+
+    def test_history_reads_legacy_and_ignores_broken_files(self):
+        archive = d.ROOT / 'archive'
+        payload = json.dumps(d.assemble(self.data, {self.repo: self.note}))
+        d.write(archive/'2026-01-02.html', 'const data = ' + payload + ';\nalert("NOT_IMPORTED");')
+        d.write(archive/'2026-01-04.html', 'bad')
+        d.write(archive/'2026-01-03.html', 'const data = ' + payload)
+        self.assertEqual(len(d.history()), 1)
+        d.rebuild_history()
+        html = (d.ROOT/'index.html').read_text(encoding='utf-8')
+        self.assertNotIn('NOT_IMPORTED', html)
+        self.assertIn('2026-01-02', html)
+
+    def test_history_has_separate_dates_and_modes(self):
+        for day, mode in [('02','standard'), ('02','quick'), ('03','standard')]:
+            with patch.object(d, 'MODE', mode):
+                for group in self.data.values():
+                    group['time'] = f'2026-01-{day} 09:00'
+                d.save(d.CACHE/'ranking.json', self.data)
+                d.save(d.CACHE/'notes.json', {self.repo: self.note})
+                d.build(d.CACHE)
+        self.assertEqual(len(d.history()), 3)
+        homepage = (d.ROOT/'index.html').read_text(encoding='utf-8')
+        self.assertIn('2026-01-02', homepage)
+        self.assertIn('2026-01-03', homepage)
+        latest = (d.ROOT/'archive/2026-01-03.html').read_text(encoding='utf-8')
+        self.assertNotIn('2026-01-02', latest)
+        self.assertIn('快速', homepage)
+        self.assertNotIn('快速', latest)
+
+    def test_installed_skill_in_an_empty_workspace(self):
+        bundle = d.ROOT / 'skill.zip'
+        package(bundle)
+        with ZipFile(bundle) as z:
+            z.extractall(d.ROOT / 'installed')
+        skill = d.ROOT / 'installed/github-trending-digest'
+        script = skill / 'scripts/trending_digest.py'
+        workspace = d.ROOT / '用户 空间'
+        output = workspace / 'github-trending-digest'
+        payload = json.dumps(d.assemble(self.data, {self.repo: self.note}))
+        d.write(output/'archive/2026-01-02.html', 'const data = ' + payload)
+        command = [sys.executable, str(script), 'history']
+        subprocess.run(command, cwd=workspace, check=True)
+        self.assertIn('demo/tool', (output/'index.html').read_text(encoding='utf-8'))
+        self.assertFalse((skill/'index.html').exists())
+        d.write(output/'index.html', 'unrelated page')
+        result = subprocess.run(command, cwd=workspace, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((output/'index.html').read_text(), 'unrelated page')
+
+    def test_history_deep_mode_is_independent_of_current_mode(self):
+        note = dict(self.note, mechanism='离线生成', requirements='需要本地文件')
+        payload = d.assemble(self.data, {self.repo: note}, mode='deep')
+        payload['daily']['rows'][0]['extra'] = 'PRIVATE_FIELD'
+        d.write(d.ROOT/'archive/2026-01-02-deep.html', 'const data = ' + json.dumps(payload))
+        d.rebuild_history()
+        html = (d.ROOT/'index.html').read_text(encoding='utf-8')
+        self.assertIn('离线生成', html)
+        self.assertNotIn('PRIVATE_FIELD', html)
+
+    def test_empty_history_preserves_home(self):
+        d.write(d.ROOT/'index.html', 'old')
+        with self.assertRaises(ValueError):
+            d.rebuild_history()
+        self.assertEqual((d.ROOT/'index.html').read_text(), 'old')
 
     def test_untrusted_text(self):
         self.note['summary'] = '</script><script>alert(1)</script>'

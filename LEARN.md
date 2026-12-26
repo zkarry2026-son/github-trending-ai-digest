@@ -1,10 +1,34 @@
+# v0.3 实验课 · 一个 Skill 怎样把一句话变成网页？
+
+试着说「用 $github-trending-digest 做一份快速版」。这句话里没有网址、命令、文件名。Agent 从哪里知道如何继续？
+
+## 打开安装包看一看
+
+1. 打开 [SKILL.md](skills/github-trending-digest/SKILL.md)。最上面两条横线之间是给程序读取的说明，叫做元数据。看 `name` 就知道用什么名字点名调用。看 `description`，Agent 就能判断「帮我回看昨天的开源热榜」这类请求适不适合用它。
+2. 继续往下看，正文是给 Agent 的操作步骤。它把「快速版」对应到 `--mode quick`，告诉 Agent 去哪里读 README、把中文摘要写到哪个文件、哪些情况必须停下来说明原因。写 Skill 的关键是把你每次都要解释的步骤写清楚。
+3. [Python 脚本](skills/github-trending-digest/scripts/trending_digest.py) 下载和整理资料。比如程序知道一个仓库有多少 Star，读懂它适合谁则交给用户已有的 Agent。双方通过 `notes.json` 这份草稿交接，脚本能检查有没有漏填，摘要是否符合原文仍要由人或 Agent 核对。
+4. 当 Agent 执行 `finish`，脚本把榜单和摘要填进 [网页模板](skills/github-trending-digest/assets/template.html)，生成可以双击打开的 HTML。包里还带有 [界面名称和提示词](skills/github-trending-digest/agents/openai.yaml) 与 MIT 许可。
+
+所以别人拿到 ZIP 后，可以直接用自己的 Agent 工作。包里没有模型、账号、私钥或你的历史日报。根目录的 [digest.py](digest.py) 仍然保留，负责从旧命令进入同一套程序。以后改一次生成逻辑，两种用法都会生效。
+
+## 历史日期选择器从哪里拿数据？
+
+假设周一生成快速版，周三生成标准版和深度版。硬盘上就有三份归档。周二没运行过，日期下拉框里就只有周一和周三。选周三后，旁边可以在标准版和深度版之间切换。
+
+- **生成时**，Python 的 `history()` 遍历归档，`read_archive()` 只读取每期的榜单数据并校验。每份归档只存一期，首页则把所有有效期数装在一起。
+- **阅读时**，浏览器里的 `selectDate()` 找出当天有哪些版本，`selectEdition()` 取出所选榜单，最后用 `render()` 重新显示项目。选中快速版时，网页会收起没有数据的周榜和年度按钮。
+
+做个小实验。断开网络，打开生成过多期的首页，切换日期，再打开 `archive/` 中的一份单期文件。比较两个下拉框里的日期数量。这样就能看出为什么只发送首页也能把历史带给朋友，以及为什么分享单期要选归档文件。
+
+---
+
 # v0.2 实验课 · 写到第五条时中断了怎么办？
 
 日榜有 14 个项目，Agent 写完 5 个，电脑突然关机。重新启动后，程序怎么知道还剩 9 个？
 
 ## 从进度提示读懂程序
 
-在 [digest.py](digest.py) 中依次搜索下面的函数名。
+在 [trending_digest.py](skills/github-trending-digest/scripts/trending_digest.py) 中依次搜索下面的函数名。
 
 1. **main** 读取选项。快速模式只取日榜，标准和深度模式取三榜。每个模式使用独立目录，所以你可以先做完快速版，再回到深度版继续。
 2. **fetch** 获取榜单，再让最多 4 个下载任务并行工作。用 as_completed 接收最先完成的任务，每返回一个就更新进度。这里的完成数表示已经尝试下载，缺失原文会另行提示。
@@ -15,7 +39,7 @@
 
 ## 前端怎样知道现在是哪种模式？
 
-在 [template.html](template.html) 里搜索 button.hidden。快速版没有周榜和年度数据，浏览器会隐藏相应按钮。深度版的项目多出 mechanism 和 requirements 两个字段，展开时显示「实现原理」和「使用门槛」。三个模式共用一套排版。
+在 [template.html](skills/github-trending-digest/assets/template.html) 里搜索 button.hidden。快速版没有周榜和年度数据，浏览器会隐藏相应按钮。深度版的项目多出 mechanism 和 requirements 两个字段，展开时显示「实现原理」和「使用门槛」。三个模式共用一套排版。
 
 ## 自己动手验证
 
@@ -29,7 +53,7 @@
 
 ## 浏览器里的工作叫前端
 
-用编辑器打开 [template.html](template.html)，依次搜索下面三处。
+用编辑器打开 [template.html](skills/github-trending-digest/assets/template.html)，依次搜索下面三处。
 
 | 搜索内容 | 你会看到什么 | 概念 |
 | --- | --- | --- |
@@ -37,11 +61,11 @@
 | aria-pressed=true | 选中项变成朱红色，底下出现横线 | CSS 控制外观和排版 |
 | changeView(button.dataset.view) | 点击后记住选中的榜单，再调用 render() | JavaScript 响应操作并更新页面 |
 
-这里的 view 是个变量，可以理解成记录当前选择的位置。点「本周」后，它的值是 weekly。render() 是一个函数，也就是一组能重复执行的步骤。它用 data[view] 找到周榜，按搜索词过滤，再把结果排进页面。切换榜单时没有向 GitHub 发送请求。
+这里的 view 是个变量，可以理解成记录当前选择的位置。点「本周」后，它的值是 weekly。render() 是一个函数，也就是一组能重复执行的步骤。它用 current[view] 找到周榜，按搜索词过滤，再把结果排进页面。切换榜单时没有向 GitHub 发送请求。
 
 ## 这次点击经过了哪些代码？
 
-打开 [template.html](template.html)，可以按下面的顺序搜索函数名。函数就是一组取了名字、能反复调用的操作。
+打开 [template.html](skills/github-trending-digest/assets/template.html)，可以按下面的顺序搜索函数名。函数就是一组取了名字、能反复调用的操作。
 
 1. HTML 里的 `<button data-view="weekly">本周</button>` 给人看「本周」，给程序读 `weekly`。
 2. `button.onclick` 是点击时要执行的操作。这里它调用 `changeView("weekly")`，记住当前榜单并更新按钮的选中状态。
@@ -59,7 +83,7 @@
 
 ## 数据什么时候来的？
 
-在你打开网页之前，[digest.py](digest.py) 已经能完成两项工作。
+在你打开网页之前，[trending_digest.py](skills/github-trending-digest/scripts/trending_digest.py) 可以完成下面的工作。
 
 1. fetch 通过网络获取日榜和周榜的 HTML，再从网页里提取仓库名和数字。年度搜索用的是 GitHub 的 API。API 是程序之间约定的沟通方式，这里程序提交日期和排序条件，GitHub 返回一份结构化结果。
 2. finish 从 .sources/ 读取本次抓取的榜单和 Agent 填好的中文说明，生成 index.html 和当天归档。
@@ -75,7 +99,7 @@
 
 ## 做一个小实验
 
-把 template.html 里的按钮文字「本周」改成「周榜」，保留 weekly。然后在项目目录运行：
+在模板里找到 `oldDay ? '当周' : '本周'`，把两个文字都改成「周榜」，保留 weekly。然后在项目目录运行以下命令，重建样例首页。
 
 ```bash
 python3 digest.py build

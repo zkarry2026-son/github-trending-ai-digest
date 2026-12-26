@@ -2,9 +2,34 @@
 
 让自己的 AI Agent 阅读 GitHub 热榜，把每个项目讲成一句中文，生成一个可以离线打开的 HTML 文件。每条都有使用场景、适用人群、Star 数和原仓库链接。
 
-## 一句话开始 · v0.2
+## 安装开源速览 Skill · v0.3
 
-将下面这句话发给能联网、执行命令和写文件的编程 Agent。需要 Python 3.10+，无需安装第三方 Python 包。私有仓库需要访问权限。
+需要 Python 3.10+ 和能联网、执行命令、写文件的 Agent。选下面一种方式即可。
+
+**收到 ZIP 的朋友**　把 `github-trending-digest-v0.3.zip` 和这句话一起发给 Codex，无需仓库权限。
+
+> 请把附件里的开源速览 Skill 安装到我的 Codex 技能目录。先检查内容，如果已经安装过，请保留原版并提示我。
+
+也可以手动解压，把含有 `SKILL.md` 的 `github-trending-digest` 文件夹放进 `$CODEX_HOME/skills/`。默认路径是 `~/.codex/skills/github-trending-digest/SKILL.md`。注意别多套一层同名目录。
+
+**有仓库权限的朋友**　把这句话发给 Codex。
+
+> $skill-installer 请从 https://github.com/zkarry2026-son/github-trending-ai-digest/tree/v0.3/skills/github-trending-digest 安装开源速览。
+
+### 安装后怎么用
+
+下一轮对话在想保存日报的工作目录发送下面任意一句。
+
+- `$github-trending-digest 生成快速版中文速览，给我能打开的 HTML。`
+- `$github-trending-digest 生成深度版，讲讲这些项目的实现原理和使用门槛。`
+- `$github-trending-digest 继续上次没有写完的速览。`
+- `$github-trending-digest 打开已保存的历史速览，不抓新数据。`
+
+安装版默认生成 `当前工作目录/github-trending-digest/index.html`。每次在同一工作目录运行，才能接上已有草稿和历史。可以在提示词里明确指定固定的输出文件夹。脚本使用 Python 标准库，中文摘要由你的 Agent 撰写。
+
+### 不安装也能用
+
+如果你的 Agent 能访问这个仓库，可以直接发下面这句话。仓库版默认写入项目根目录。
 
 > 请使用 https://github.com/zkarry2026-son/github-trending-ai-digest ，本地没有就先克隆到新目录。阅读 AGENTS.md，生成快速版中文速览，给我可打开的 HTML。
 
@@ -20,7 +45,13 @@
 
 ![桌面示例](docs/home-1280.png)
 
-打开生成的 `index.html`，也可以单独把这个文件复制到其他设备。每次生成都会在 `archive/YYYY-MM-DD.html`（快速和深度分别加 `-quick` 和 `-deep` 后缀） 留下当天的版本，同一天同一模式重新运行会更新当天归档。榜单按北京时间标注实际抓取日期。打开旧文件时会提示历史快照。
+## 回看历史
+
+在首页顶部先选「历史日期」，再选当天生成过的版本。快速版只有日榜。日期按北京时间标注，**只显示你实际保存的日子**，不会补出未抓取的日期。第一次只有一个日期是正常的。
+
+- 每次成功生成会更新首页，并在 `archive/` 中保存单期文件。标准版名为 `YYYY-MM-DD.html`，快速、深度版分别加 `-quick`、`-deep`。同日同版本会更新同一份归档。
+- 从 v0.2 升级时，在旧项目里运行 `python3 digest.py history`，即可用已有归档重建首页。也可以告诉 Skill 旧项目目录，请它回看历史。保留 `archive/`，后续每次生成都要用它重建日期列表。
+- **分享单期**就发送 `archive/` 中的相应文件。**分享全部历史**才发送 `index.html`。首页内嵌所有可读取的归档，断网也能切换，文件会随期数增大。
 
 生成时由你选择的 Agent 处理公开 README，按该工具的模型和额度计费。阅读、搜索、排序和收藏均在本地完成，不调用模型。没有服务器、账号系统或内置定时任务。若希望每日更新，可将上面的提示词交给支持定时运行的 Agent，工作目录指向本项目。
 
@@ -43,6 +74,8 @@
 | --- | --- |
 | `python3 digest.py fetch` | 下载榜单与去重后的 README，创建待办清单和摘要草稿 |
 | `python3 digest.py finish` | Agent 填完草稿后，检查字段、生成首页和归档 |
+| `python3 digest.py history` | 从 archive 离线重建带日期选择器的首页，跳过损坏的归档 |
+| `python3 package_skill.py` | 打包可分享的 Skill ZIP，只含指令、界面配置、脚本、模板和 MIT 许可 |
 | `python3 digest.py build` | 用根目录自带的样例数据离线重建首页，会替换当前 index.html |
 | `python3 -m unittest -v` | 运行离线测试，无需模型或 GitHub 凭证 |
 

@@ -38,7 +38,12 @@ svg{display:block;flex:none}
 h1{font:900 clamp(30px,4vw,50px)/1.15 var(--display);letter-spacing:-.05em}
 .logo{color:var(--accent);width:49px;height:49px}
 .en{font:700 13px/1.14 var(--mono);letter-spacing:.04em;text-transform:uppercase}
-.issue{text-align:right;font:14px/1.6 var(--mono);letter-spacing:.04em}
+.issue{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.picker{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.picker select{font-size:15px;font-weight:600;color:var(--ink);padding:0 5px;border-bottom:1px solid var(--rule);border-radius:0}
+#edition-date{font-family:var(--mono);letter-spacing:.015em}
+#edition-mode{color:var(--accent)}
+@media(max-width:950px){.bar{flex-wrap:wrap}.issue{gap:8px}}
 .source{font:14px/1.4 var(--sans);min-height:44px;justify-content:flex-end;gap:4px;color:var(--muted)}
 .tools{justify-content:space-between;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);font-size:15px;flex-wrap:wrap;gap:0 12px}
 .controls{gap:clamp(14px,2.7vw,36px)}
@@ -106,9 +111,14 @@ footer{text-align:center;color:var(--muted);font-size:13px;border-top:2px solid 
  .search{flex:1;min-width:0}
 .search input{width:100%}
  .controls button{min-height:46px}
- .issue{font-size:12px}
+ .issue{width:100%;justify-content:space-between;gap:4px}
+ .bar{gap:5px}
+ .picker{gap:4px;font-size:13px}
+ .picker select{padding:0;font-size:14px}
+ .issue .source{font-size:13px}
+
  .en{display:none}
- .bar{padding:14px 0}
+ .bar{padding:14px 0 6px}
  .logo{width:32px;height:32px}
  .brand{gap:8px}
  h1{font-size:29px}
@@ -137,7 +147,11 @@ footer{text-align:center;color:var(--muted);font-size:13px;border-top:2px solid 
       <div class="en">GitHub Trending<br>AI Digest</div>
     </div>
     <div class="issue">
-      <div id="date"></div>
+      <div class="picker">
+        <label for="edition-date">历史日期</label>
+        <select id="edition-date" title="选择已归档的日期"></select>
+        <select id="edition-mode" aria-label="当日版本"></select>
+      </div>
       <a class="source" target="_blank" rel="noopener">数据来源</a>
     </div>
   </header>
@@ -154,7 +168,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;border-top:2px solid 
         <label class="search">
           <input type="search" aria-label="搜索项目、用途和人群" placeholder="搜项目、用途或人群">
         </label>
-        <label class="flex"><select aria-label="排序"></select></label>
+        <label class="flex"><select id="sort" aria-label="排序"></select></label>
       </div>
     </div>
     <div class="caption flex">
@@ -168,7 +182,10 @@ footer{text-align:center;color:var(--muted);font-size:13px;border-top:2px solid 
 
 <script>
 // digest.py 在生成首页时把三份榜单填到这里。
-const data = {"daily": {"time": "2026-12-26 00:38", "rows": [{"repo": "ccch1mneyyy/dsh-Go", "stars": 77138, "gain": 2386, "lang": "Dart", "headline": "把 AI 编程助手装进口袋", "category": "AI 编程", "summary": "在手机上给 AI 编程助手派活，出门也能接着处理电脑上的项目。", "example": "比如在路上想到要给日报加个搜索框，可以从手机连接远程主机，把需求交给编程助手。", "audience": "经常在手机和电脑之间切换、需要远程跟进编程任务的开发者。", "rank": 1}, {"repo": "google-gemini/demolab", "stars": 9966, "gain": 882, "lang": "JavaScript", "headline": "跟 Gemini 团队学做网页和图表", "category": "产品设计", "summary": "把 Gemini 团队做网页、查资料和画图表的方法，交给你的 AI 助手复用。", "example": "想做热榜日报，可以先读网页设计技能，看它怎样把首屏内容、字体和排版拆成具体要求。", "audience": "用 AI 制作网页、交互演示或研究报告的设计师和开发者。", "rank": 2}, {"repo": "alibaba/open-code-review", "stars": 61158, "gain": 455, "lang": "Go", "headline": "提交代码前，让 AI 先读一遍改动", "category": "AI 编程", "summary": "让 AI 检查这次改了哪些代码，把可能出错的地方标到具体行。", "example": "比如刚加完收藏功能，就让它检查改动，看看有没有漏掉收藏列表为空的情况。", "audience": "用 Git 协作、需要在提交前检查代码改动的个人或团队。需确认代码可以发送给所选模型。", "rank": 3}, {"repo": "mlflow/mlflow", "stars": 30201, "gain": 95, "lang": "Python", "headline": "AI 答错了，究竟错在哪一步？", "category": "AI 开发", "summary": "把 AI 每一步的输入、输出和调用过程记录下来，方便查出哪一步答错了。", "example": "日报把项目功能写错时，可以回看模型当时拿到的 README 片段，再比较两版提示词的效果。", "audience": "需要跟踪模型调用、比较实验结果或排查 AI 应用错误的工程团队。", "rank": 4}, {"repo": "nextlevelbuilder/ui-ux-pro-max-skill", "stars": 171374, "gain": 1963, "lang": "Python", "headline": "从一行产品描述到一套界面设计", "category": "产品设计", "summary": "告诉 AI 你在做什么产品，让它给出配色、字体和组件样式，整站保持一致。", "example": "比如要求做一个适合手机快速扫读的中文日报，让它先列出标题、正文和按钮的样式，再做页面。", "audience": "需要统一页面风格、使用支持技能的 AI 编程工具的产品团队。", "rank": 5}, {"repo": "kalil0321/reverse-api-engineer", "stars": 11085, "gain": 1522, "lang": "Python", "headline": "把网页操作整理成可复用的接口", "category": "开发工具", "summary": "根据网页操作产生的网络请求，生成能用代码调用相应接口的客户端。", "example": "在自己维护的测试网站上，可以用它整理搜索框背后调用了哪些接口。", "audience": "维护自有网站、需要整理接口的开发者。仅处理获授权的系统，注意请求中的登录信息。", "rank": 6}, {"repo": "Gamer92000/echo-dot-assist", "stars": 3615, "gain": 293, "lang": "C", "headline": "让闲置的 Echo 音箱接入智能家居", "category": "智能硬件", "summary": "把部分 Echo 音箱改成 Home Assistant 的语音入口，保留原有麦克风和唤醒功能。", "example": "家里已经用 Home Assistant 管灯，就可以考虑把闲置音箱用作语音控制器。", "audience": "有兼容型号和固件、熟悉 Home Assistant 与设备改造的智能家居玩家。", "rank": 7}, {"repo": "ccch1mneyyy/dsh-TUI", "stars": 9581, "gain": 55, "lang": "TypeScript", "headline": "在终端里并排看清每一行改动", "category": "AI 编程", "summary": "给 DeepSeek Harness 加一个终端界面，左右对照 AI 改代码前后的差别。", "example": "让 AI 修改网页后，在同一个窗口查看改动和任务进度。", "audience": "习惯使用命令行，希望同时跟踪任务和检查代码改动的开发者。", "rank": 8}, {"repo": "pydantic/monty", "stars": 10110, "gain": 281, "lang": "Rust", "headline": "给 AI 写的 Python 代码划个安全区", "category": "AI 开发", "summary": "给 AI 写的 Python 代码一个受限的运行空间，默认接触不到电脑上的文件和网络。", "example": "例如让 AI 写一段统计 Star 增量的代码，只把榜单数字交给它计算。", "audience": "需要在应用中运行 AI 生成的 Python 片段，并限制代码访问权限的工程师。", "rank": 9}, {"repo": "armanlife/arman-vpn-client", "stars": 2306, "gain": 396, "lang": "Go", "headline": "在多台设备上管理 VPN 连接", "category": "实用工具", "summary": "提供安卓和电脑端的 VPN 客户端，Linux 服务器还可以通过浏览器面板管理。", "example": "想比较不同设备的操作方式，可以先看 README 里的界面截图。", "audience": "需要跨设备管理 VPN 连接的用户。项目由第三方独立维护，服务隐私保障需另行核实。", "rank": 10}, {"repo": "thesysdev/openui", "stars": 25691, "gain": 301, "lang": "TypeScript", "headline": "让 AI 的回答变成可以操作的界面", "category": "AI 开发", "summary": "让 AI 的回答直接显示成能点的按钮、表格和卡片，生成过程中就能逐步显示。", "example": "问助手今天有哪些设计工具，它可以把结果排成项目卡片，并提供下一步操作。", "audience": "希望在对话里加入交互组件的应用开发者和产品设计师。", "rank": 11}, {"repo": "BerriAI/litellm", "stars": 65976, "gain": 267, "lang": "Python", "headline": "换个模型，少改几行代码", "category": "AI 开发", "summary": "用同一套代码调用不同厂商的 AI 模型，换模型时少改程序。", "example": "想比较几种模型谁写的中文摘要更好，可以把同一份 README 分别交给它们。", "audience": "同时使用多个模型服务、需要统一调用方式的应用团队。", "rank": 12}, {"repo": "0x0funky/agent-sprite-forge", "stars": 7287, "gain": 127, "lang": "Python", "headline": "从一张角色图到一套游戏动作", "category": "产品设计", "summary": "把一张角色图做成游戏里能用的一组动作小图，还能生成地图等素材。", "example": "给自己的原创角色做一组走路动画，看看不同方向和动作衔接起来的效果。", "audience": "有原创角色素材、想制作像素游戏的独立开发者和美术创作者。生成图像需要模型额度。", "rank": 13}, {"repo": "pingdotgg/t3code", "stars": 111868, "gain": 1283, "lang": "TypeScript", "headline": "把不同的编程助手放进同一个窗口", "category": "AI 编程", "summary": "在一个界面里管理电脑上的多个 AI 编程助手，还能在手机上确认下一步操作。", "example": "在电脑上用 Codex 开始任务，离开书桌后用手机查看进度，决定是否继续。", "audience": "已经在本地使用多种 AI 编程助手，需要集中管理任务的个人或团队。", "rank": 14}]}, "weekly": {"time": "2026-12-26 00:38", "rows": [{"repo": "Leonxlnx/cinetic", "stars": 12726, "gain": 9476, "lang": "TypeScript", "headline": "把产品介绍拍成一支演示短片", "category": "视频制作", "summary": "把产品介绍写成脚本和分镜，再交给 AI 编程助手制作动态演示。", "example": "给它一段新功能说明和界面素材，让它安排镜头顺序、字幕和转场。", "audience": "需要制作产品发布短片、功能演示或讲解视频的团队。", "rank": 1}, {"repo": "deepseek-ai/3FS", "stars": 12780, "gain": 2094, "lang": "C++", "headline": "让多台服务器共用一套高速存储", "category": "数据存储", "summary": "把多台服务器上的高速硬盘组织成一个文件系统，供许多计算任务同时读写。", "example": "训练集群里的多台机器可以从同一套存储中读取训练数据。", "audience": "负责大规模 AI 训练、分布式存储和集群运维的工程师。", "rank": 2}, {"repo": "kalil0321/reverse-api-engineer", "stars": 11085, "gain": 3416, "lang": "Python", "headline": "把网页操作整理成可复用的接口", "category": "开发工具", "summary": "根据网页操作产生的网络请求，生成能用代码调用相应接口的客户端。", "example": "在自己维护的测试网站上，可以用它整理搜索框背后调用了哪些接口。", "audience": "维护自有网站、需要整理接口的开发者。仅处理获授权的系统，注意请求中的登录信息。", "rank": 3}, {"repo": "fastrepl/anarlog", "stars": 14419, "gain": 3757, "lang": "Rust", "headline": "会议转写留在自己的电脑上", "category": "效率工具", "summary": "直接听取设备上的会议音频，转成文字并整理纪要，无需机器人加入会议。", "example": "征得参会者同意后开启录音，会后从转写稿中整理决定和待办事项。", "audience": "经常开会或访谈、希望在本机处理音频的人。可用的转写方式取决于设备。", "rank": 4}, {"repo": "shanraisshan/claude-code-best-practice", "stars": 75838, "gain": 3798, "lang": "HTML", "headline": "一本可以照着配置的 Claude Code 手册", "category": "AI 编程", "summary": "把 Claude Code 的常用配置、命令和协作方法集中整理成示例。", "example": "按任务查阅技能、子助手和自动触发操作的示例，挑出适合团队的配置。", "audience": "已经使用 Claude Code、想规范团队开发流程的人。", "rank": 5}, {"repo": "NVIDIA/garak", "stars": 13187, "gain": 2487, "lang": "Python", "headline": "给语言模型做一次系统体检", "category": "模型评估", "summary": "用一组测试检查语言模型在哪些情况下会编造事实或暴露不应显示的信息。", "example": "在获授权的测试环境中，对比模型更新前后的评估报告。", "audience": "负责自有模型质量评估和安全审查的团队。", "rank": 6}, {"repo": "HKUDS/Vibe-Trading", "stars": 43682, "gain": 3183, "lang": "Python", "headline": "把交易策略放回历史行情里检验", "category": "金融研究", "summary": "让 AI 助手把市场数据分析、策略研究和历史回测串成一个工作流程。", "example": "选定一段历史行情，比较不同策略在同一时期的回测结果。", "audience": "熟悉市场数据、需要重复开展量化研究的人。回测结果不能预测未来收益。", "rank": 7}, {"repo": "sickn33/agentic-awesome-skills", "stars": 55030, "gain": 3231, "lang": "Python", "headline": "在数千份技能里找到合用的工作流", "category": "AI 工具", "summary": "把数千个能交给 AI 助手执行的任务说明整理成可检索的技能库。", "example": "按任务查找文档整理或代码测试技能，先阅读说明，再决定是否安装。", "audience": "希望复用现有工作流程、能检查第三方技能权限的 AI 工具用户。", "rank": 8}, {"repo": "Ray-lea/Argus", "stars": 37075, "gain": 11887, "lang": "Rust", "headline": "找出拖慢 Windows 的那个进程", "category": "系统工具", "summary": "用实时图表展示 Windows 上各个程序在占用多少系统资源。", "example": "电脑突然变卡时，按资源占用排序，再观察可疑进程的变化曲线。", "audience": "经常排查 Windows 性能问题的用户和技术支持人员。", "rank": 9}, {"repo": "immich-app/immich", "stars": 124022, "gain": 2210, "lang": "TypeScript", "headline": "把家庭相册搬回自己的服务器", "category": "照片管理", "summary": "把手机里的照片和视频备份到自己的服务器，再像使用云相册一样浏览。", "example": "在家用服务器上部署服务，让手机自动上传照片，按时间回看相册。", "audience": "有个人服务器、愿意维护存储和额外备份的家庭用户或摄影爱好者。", "rank": 10}, {"repo": "anomalyco/rune", "stars": 14614, "gain": 3444, "lang": "Rust", "headline": "用 Rust 写一套跨平台界面", "category": "界面开发", "summary": "用 Rust 写一套界面，在桌面、移动端和网页上绘制，还能自动生成截图做测试。", "example": "做一个跨平台设置页，再让测试程序对不同窗口尺寸的页面截图。", "audience": "使用 Rust 开发跨平台应用或需要自动检查界面的工程师。", "rank": 11}, {"repo": "google-gemini/gemini-skills", "stars": 8162, "gain": 2406, "lang": "Python", "headline": "给编程助手补上 Gemini 接口新用法", "category": "AI 开发", "summary": "给编程助手补充 Gemini 接口和开发工具的用法，减少沿用旧示例的情况。", "example": "写图片理解功能时，启用对应技能，让助手参考其中的调用示例。", "audience": "在应用中接入 Gemini 模型的开发者。", "rank": 12}, {"repo": "1jehuang/jcode", "stars": 24057, "gain": 1402, "lang": "Rust", "headline": "让几项编程任务在后台一起跑", "category": "AI 编程", "summary": "让多个 AI 编程任务共用一个后台进程，同时处理不同工作。", "example": "一边让助手整理项目文档，一边在另一个会话里补测试。", "audience": "需要并行处理多个编程任务、习惯命令行的开发者。", "rank": 13}, {"repo": "0x4m4/hexstrike-ai", "stars": 16818, "gain": 2115, "lang": "Python", "headline": "集中管理安全评估工具", "category": "安全评估", "summary": "把多种安全测试工具接到 AI 助手中，集中管理评估任务。", "example": "在授权实验环境中，查看不同工具支持的评估范围和报告。", "audience": "负责内部安全评估、能管理工具权限和测试边界的专业团队。", "rank": 14}, {"repo": "Jakubantalik/transitions.dev", "stars": 8003, "gain": 1036, "lang": "HTML", "headline": "看中一个转场，就带走它的 CSS", "category": "产品设计", "summary": "在网页上预览按钮、卡片等元素的过渡效果，喜欢哪种就能复制对应样式。", "example": "先试一下鼠标移入卡片时的动画，再把对应的 CSS 放进网页。", "audience": "想快速比较交互细节的设计师和前端开发者。", "rank": 15}]}, "year": {"time": "2026-12-26 00:38", "rows": [{"repo": "morluto/rea", "stars": 510574, "created": "2026-04-14", "lang": "TypeScript", "headline": "拆解一个软件功能背后的逻辑", "category": "软件分析", "summary": "帮助 AI 助手解释应用功能背后的实现，并给出判断依据。", "example": "在有权分析的软件里，选一个界面行为，查看助手如何解释它和程序逻辑的关系。", "audience": "需要理解既有软件行为的维护人员和授权研究者。", "rank": 1}, {"repo": "mattpocock/skills", "stars": 357366, "created": "2026-02-03", "lang": "Shell", "headline": "先让 AI 追问，再动手写代码", "category": "AI 编程", "summary": "把梳理需求、拆分任务、测试等软件开发方法写成 AI 助手可复用的技能。", "example": "给出一个模糊的想法，让助手逐轮追问使用场景和边界，再形成任务清单。", "audience": "希望先把需求讨论清楚、再让 AI 动手开发的产品和工程团队。", "rank": 2}, {"repo": "affaan-m/ECC", "stars": 328638, "created": "2026-01-18", "lang": "JavaScript", "headline": "让多个项目共用一套 AI 开发规则", "category": "AI 编程", "summary": "集中管理 AI 编程助手的技能、记忆和自动化规则，让不同项目复用同一套开发流程。", "example": "从示例中选出代码审查和测试规则，在团队项目里统一配置。", "audience": "需要长期维护多个 AI 编程环境的团队。", "rank": 3}, {"repo": "deepseek-ai/deepseek-harness", "stars": 300241, "created": "2026-08-13", "lang": "TypeScript", "headline": "像搭积木一样组合编程助手", "category": "AI 开发", "summary": "把编程助手的功能拆成插件，让开发者能替换或扩展其中一部分。", "example": "为团队的内部工具写一个插件，让助手在执行任务时能调用它。", "audience": "需要定制编程助手或开发插件的工程师。", "rank": 4}, {"repo": "multica-ai/andrej-karpathy-skills", "stars": 243139, "created": "2026-01-27", "lang": "未标注", "headline": "用一份文件约束 AI 的改动范围", "category": "AI 编程", "summary": "用一份项目说明文件提醒 Claude Code 先讲清假设、控制改动范围并验证结果。", "example": "把规则放进项目的 CLAUDE.md，让助手修复问题时只改相关文件并说明如何验证。", "audience": "希望减少 AI 过度修改、让代码变更更易审查的团队。", "rank": 5}, {"repo": "DietrichGebert/ponytail", "stars": 219602, "created": "2026-06-12", "lang": "JavaScript", "headline": "写新代码之前，先看看能否复用", "category": "AI 编程", "summary": "让 AI 写代码前先检查现有功能够不够用，尽量减少新增代码。", "example": "要加日期筛选时，先让助手查项目里是否已有合适的日期组件。", "audience": "关注代码维护成本、希望减少重复实现的开发者。", "rank": 6}, {"repo": "stablyai/orca", "stars": 212990, "created": "2026-03-17", "lang": "TypeScript", "headline": "用手机调度多台电脑上的 AI 助手", "category": "协作工具", "summary": "把多台电脑上的 AI 助手集中起来，从手机或团队聊天工具分配任务。", "example": "在 Slack 里提出任务，让工作站上的编程助手处理，再用手机查看进度。", "audience": "跨设备办公、已有编程助手订阅或运行环境的团队。", "rank": 7}, {"repo": "ultraworkers/claw-code", "stars": 194091, "created": "2026-03-31", "lang": "Rust", "headline": "一个交给 AI 维护的 Rust 实验", "category": "开发实验", "summary": "用一个由 AI 助手维护的 Rust 项目，展示自动化开发和维护过程。", "example": "查看仓库的提交记录和说明，观察 AI 如何接手持续维护工作。", "audience": "研究自动化软件开发流程的人。作者将它定位为实验展示。", "rank": 8}, {"repo": "Graphify-Labs/graphify", "stars": 164874, "created": "2026-04-03", "lang": "Python", "headline": "把散落的代码和文档连成知识图谱", "category": "知识管理", "summary": "把代码、文档、数据库结构和 PDF 里的关联整理成一张能查询的知识图谱。", "example": "接手陌生项目时，查询一个功能关联了哪些代码文件、数据表和说明文档。", "audience": "需要理解大型代码库或整理技术资料的开发者和研究人员。", "rank": 9}, {"repo": "VoltAgent/awesome-design-md", "stars": 146168, "created": "2026-03-31", "lang": "未标注", "headline": "把网站的设计语言写给 AI 看", "category": "产品设计", "summary": "把常见网站的字体、配色和布局规则整理成 AI 能读的设计说明文件。", "example": "挑选一份 DESIGN.md，换成自己的品牌颜色，让编程助手按同一套规则生成多个页面。", "audience": "希望快速建立统一视觉风格的设计师、开发者和独立产品团队。", "rank": 10}]}};
+const data = {"daily": {"time": "2026-12-26 00:38", "rows": [{"repo": "ccch1mneyyy/dsh-Go", "stars": 77138, "lang": "Dart", "rank": 1, "headline": "把 AI 编程助手装进口袋", "category": "AI 编程", "summary": "在手机上给 AI 编程助手派活，出门也能接着处理电脑上的项目。", "example": "比如在路上想到要给日报加个搜索框，可以从手机连接远程主机，把需求交给编程助手。", "audience": "经常在手机和电脑之间切换、需要远程跟进编程任务的开发者。", "gain": 2386}, {"repo": "google-gemini/demolab", "stars": 9966, "lang": "JavaScript", "rank": 2, "headline": "跟 Gemini 团队学做网页和图表", "category": "产品设计", "summary": "把 Gemini 团队做网页、查资料和画图表的方法，交给你的 AI 助手复用。", "example": "想做热榜日报，可以先读网页设计技能，看它怎样把首屏内容、字体和排版拆成具体要求。", "audience": "用 AI 制作网页、交互演示或研究报告的设计师和开发者。", "gain": 882}, {"repo": "alibaba/open-code-review", "stars": 61158, "lang": "Go", "rank": 3, "headline": "提交代码前，让 AI 先读一遍改动", "category": "AI 编程", "summary": "让 AI 检查这次改了哪些代码，把可能出错的地方标到具体行。", "example": "比如刚加完收藏功能，就让它检查改动，看看有没有漏掉收藏列表为空的情况。", "audience": "用 Git 协作、需要在提交前检查代码改动的个人或团队。需确认代码可以发送给所选模型。", "gain": 455}, {"repo": "mlflow/mlflow", "stars": 30201, "lang": "Python", "rank": 4, "headline": "AI 答错了，究竟错在哪一步？", "category": "AI 开发", "summary": "把 AI 每一步的输入、输出和调用过程记录下来，方便查出哪一步答错了。", "example": "日报把项目功能写错时，可以回看模型当时拿到的 README 片段，再比较两版提示词的效果。", "audience": "需要跟踪模型调用、比较实验结果或排查 AI 应用错误的工程团队。", "gain": 95}, {"repo": "nextlevelbuilder/ui-ux-pro-max-skill", "stars": 171374, "lang": "Python", "rank": 5, "headline": "从一行产品描述到一套界面设计", "category": "产品设计", "summary": "告诉 AI 你在做什么产品，让它给出配色、字体和组件样式，整站保持一致。", "example": "比如要求做一个适合手机快速扫读的中文日报，让它先列出标题、正文和按钮的样式，再做页面。", "audience": "需要统一页面风格、使用支持技能的 AI 编程工具的产品团队。", "gain": 1963}, {"repo": "kalil0321/reverse-api-engineer", "stars": 11085, "lang": "Python", "rank": 6, "headline": "把网页操作整理成可复用的接口", "category": "开发工具", "summary": "根据网页操作产生的网络请求，生成能用代码调用相应接口的客户端。", "example": "在自己维护的测试网站上，可以用它整理搜索框背后调用了哪些接口。", "audience": "维护自有网站、需要整理接口的开发者。仅处理获授权的系统，注意请求中的登录信息。", "gain": 1522}, {"repo": "Gamer92000/echo-dot-assist", "stars": 3615, "lang": "C", "rank": 7, "headline": "让闲置的 Echo 音箱接入智能家居", "category": "智能硬件", "summary": "把部分 Echo 音箱改成 Home Assistant 的语音入口，保留原有麦克风和唤醒功能。", "example": "家里已经用 Home Assistant 管灯，就可以考虑把闲置音箱用作语音控制器。", "audience": "有兼容型号和固件、熟悉 Home Assistant 与设备改造的智能家居玩家。", "gain": 293}, {"repo": "ccch1mneyyy/dsh-TUI", "stars": 9581, "lang": "TypeScript", "rank": 8, "headline": "在终端里并排看清每一行改动", "category": "AI 编程", "summary": "给 DeepSeek Harness 加一个终端界面，左右对照 AI 改代码前后的差别。", "example": "让 AI 修改网页后，在同一个窗口查看改动和任务进度。", "audience": "习惯使用命令行，希望同时跟踪任务和检查代码改动的开发者。", "gain": 55}, {"repo": "pydantic/monty", "stars": 10110, "lang": "Rust", "rank": 9, "headline": "给 AI 写的 Python 代码划个安全区", "category": "AI 开发", "summary": "给 AI 写的 Python 代码一个受限的运行空间，默认接触不到电脑上的文件和网络。", "example": "例如让 AI 写一段统计 Star 增量的代码，只把榜单数字交给它计算。", "audience": "需要在应用中运行 AI 生成的 Python 片段，并限制代码访问权限的工程师。", "gain": 281}, {"repo": "armanlife/arman-vpn-client", "stars": 2306, "lang": "Go", "rank": 10, "headline": "在多台设备上管理 VPN 连接", "category": "实用工具", "summary": "提供安卓和电脑端的 VPN 客户端，Linux 服务器还可以通过浏览器面板管理。", "example": "想比较不同设备的操作方式，可以先看 README 里的界面截图。", "audience": "需要跨设备管理 VPN 连接的用户。项目由第三方独立维护，服务隐私保障需另行核实。", "gain": 396}, {"repo": "thesysdev/openui", "stars": 25691, "lang": "TypeScript", "rank": 11, "headline": "让 AI 的回答变成可以操作的界面", "category": "AI 开发", "summary": "让 AI 的回答直接显示成能点的按钮、表格和卡片，生成过程中就能逐步显示。", "example": "问助手今天有哪些设计工具，它可以把结果排成项目卡片，并提供下一步操作。", "audience": "希望在对话里加入交互组件的应用开发者和产品设计师。", "gain": 301}, {"repo": "BerriAI/litellm", "stars": 65976, "lang": "Python", "rank": 12, "headline": "换个模型，少改几行代码", "category": "AI 开发", "summary": "用同一套代码调用不同厂商的 AI 模型，换模型时少改程序。", "example": "想比较几种模型谁写的中文摘要更好，可以把同一份 README 分别交给它们。", "audience": "同时使用多个模型服务、需要统一调用方式的应用团队。", "gain": 267}, {"repo": "0x0funky/agent-sprite-forge", "stars": 7287, "lang": "Python", "rank": 13, "headline": "从一张角色图到一套游戏动作", "category": "产品设计", "summary": "把一张角色图做成游戏里能用的一组动作小图，还能生成地图等素材。", "example": "给自己的原创角色做一组走路动画，看看不同方向和动作衔接起来的效果。", "audience": "有原创角色素材、想制作像素游戏的独立开发者和美术创作者。生成图像需要模型额度。", "gain": 127}, {"repo": "pingdotgg/t3code", "stars": 111868, "lang": "TypeScript", "rank": 14, "headline": "把不同的编程助手放进同一个窗口", "category": "AI 编程", "summary": "在一个界面里管理电脑上的多个 AI 编程助手，还能在手机上确认下一步操作。", "example": "在电脑上用 Codex 开始任务，离开书桌后用手机查看进度，决定是否继续。", "audience": "已经在本地使用多种 AI 编程助手，需要集中管理任务的个人或团队。", "gain": 1283}]}, "weekly": {"time": "2026-12-26 00:38", "rows": [{"repo": "Leonxlnx/cinetic", "stars": 12726, "lang": "TypeScript", "rank": 1, "headline": "把产品介绍拍成一支演示短片", "category": "视频制作", "summary": "把产品介绍写成脚本和分镜，再交给 AI 编程助手制作动态演示。", "example": "给它一段新功能说明和界面素材，让它安排镜头顺序、字幕和转场。", "audience": "需要制作产品发布短片、功能演示或讲解视频的团队。", "gain": 9476}, {"repo": "deepseek-ai/3FS", "stars": 12780, "lang": "C++", "rank": 2, "headline": "让多台服务器共用一套高速存储", "category": "数据存储", "summary": "把多台服务器上的高速硬盘组织成一个文件系统，供许多计算任务同时读写。", "example": "训练集群里的多台机器可以从同一套存储中读取训练数据。", "audience": "负责大规模 AI 训练、分布式存储和集群运维的工程师。", "gain": 2094}, {"repo": "kalil0321/reverse-api-engineer", "stars": 11085, "lang": "Python", "rank": 3, "headline": "把网页操作整理成可复用的接口", "category": "开发工具", "summary": "根据网页操作产生的网络请求，生成能用代码调用相应接口的客户端。", "example": "在自己维护的测试网站上，可以用它整理搜索框背后调用了哪些接口。", "audience": "维护自有网站、需要整理接口的开发者。仅处理获授权的系统，注意请求中的登录信息。", "gain": 3416}, {"repo": "fastrepl/anarlog", "stars": 14419, "lang": "Rust", "rank": 4, "headline": "会议转写留在自己的电脑上", "category": "效率工具", "summary": "直接听取设备上的会议音频，转成文字并整理纪要，无需机器人加入会议。", "example": "征得参会者同意后开启录音，会后从转写稿中整理决定和待办事项。", "audience": "经常开会或访谈、希望在本机处理音频的人。可用的转写方式取决于设备。", "gain": 3757}, {"repo": "shanraisshan/claude-code-best-practice", "stars": 75838, "lang": "HTML", "rank": 5, "headline": "一本可以照着配置的 Claude Code 手册", "category": "AI 编程", "summary": "把 Claude Code 的常用配置、命令和协作方法集中整理成示例。", "example": "按任务查阅技能、子助手和自动触发操作的示例，挑出适合团队的配置。", "audience": "已经使用 Claude Code、想规范团队开发流程的人。", "gain": 3798}, {"repo": "NVIDIA/garak", "stars": 13187, "lang": "Python", "rank": 6, "headline": "给语言模型做一次系统体检", "category": "模型评估", "summary": "用一组测试检查语言模型在哪些情况下会编造事实或暴露不应显示的信息。", "example": "在获授权的测试环境中，对比模型更新前后的评估报告。", "audience": "负责自有模型质量评估和安全审查的团队。", "gain": 2487}, {"repo": "HKUDS/Vibe-Trading", "stars": 43682, "lang": "Python", "rank": 7, "headline": "把交易策略放回历史行情里检验", "category": "金融研究", "summary": "让 AI 助手把市场数据分析、策略研究和历史回测串成一个工作流程。", "example": "选定一段历史行情，比较不同策略在同一时期的回测结果。", "audience": "熟悉市场数据、需要重复开展量化研究的人。回测结果不能预测未来收益。", "gain": 3183}, {"repo": "sickn33/agentic-awesome-skills", "stars": 55030, "lang": "Python", "rank": 8, "headline": "在数千份技能里找到合用的工作流", "category": "AI 工具", "summary": "把数千个能交给 AI 助手执行的任务说明整理成可检索的技能库。", "example": "按任务查找文档整理或代码测试技能，先阅读说明，再决定是否安装。", "audience": "希望复用现有工作流程、能检查第三方技能权限的 AI 工具用户。", "gain": 3231}, {"repo": "Ray-lea/Argus", "stars": 37075, "lang": "Rust", "rank": 9, "headline": "找出拖慢 Windows 的那个进程", "category": "系统工具", "summary": "用实时图表展示 Windows 上各个程序在占用多少系统资源。", "example": "电脑突然变卡时，按资源占用排序，再观察可疑进程的变化曲线。", "audience": "经常排查 Windows 性能问题的用户和技术支持人员。", "gain": 11887}, {"repo": "immich-app/immich", "stars": 124022, "lang": "TypeScript", "rank": 10, "headline": "把家庭相册搬回自己的服务器", "category": "照片管理", "summary": "把手机里的照片和视频备份到自己的服务器，再像使用云相册一样浏览。", "example": "在家用服务器上部署服务，让手机自动上传照片，按时间回看相册。", "audience": "有个人服务器、愿意维护存储和额外备份的家庭用户或摄影爱好者。", "gain": 2210}, {"repo": "anomalyco/rune", "stars": 14614, "lang": "Rust", "rank": 11, "headline": "用 Rust 写一套跨平台界面", "category": "界面开发", "summary": "用 Rust 写一套界面，在桌面、移动端和网页上绘制，还能自动生成截图做测试。", "example": "做一个跨平台设置页，再让测试程序对不同窗口尺寸的页面截图。", "audience": "使用 Rust 开发跨平台应用或需要自动检查界面的工程师。", "gain": 3444}, {"repo": "google-gemini/gemini-skills", "stars": 8162, "lang": "Python", "rank": 12, "headline": "给编程助手补上 Gemini 接口新用法", "category": "AI 开发", "summary": "给编程助手补充 Gemini 接口和开发工具的用法，减少沿用旧示例的情况。", "example": "写图片理解功能时，启用对应技能，让助手参考其中的调用示例。", "audience": "在应用中接入 Gemini 模型的开发者。", "gain": 2406}, {"repo": "1jehuang/jcode", "stars": 24057, "lang": "Rust", "rank": 13, "headline": "让几项编程任务在后台一起跑", "category": "AI 编程", "summary": "让多个 AI 编程任务共用一个后台进程，同时处理不同工作。", "example": "一边让助手整理项目文档，一边在另一个会话里补测试。", "audience": "需要并行处理多个编程任务、习惯命令行的开发者。", "gain": 1402}, {"repo": "0x4m4/hexstrike-ai", "stars": 16818, "lang": "Python", "rank": 14, "headline": "集中管理安全评估工具", "category": "安全评估", "summary": "把多种安全测试工具接到 AI 助手中，集中管理评估任务。", "example": "在授权实验环境中，查看不同工具支持的评估范围和报告。", "audience": "负责内部安全评估、能管理工具权限和测试边界的专业团队。", "gain": 2115}, {"repo": "Jakubantalik/transitions.dev", "stars": 8003, "lang": "HTML", "rank": 15, "headline": "看中一个转场，就带走它的 CSS", "category": "产品设计", "summary": "在网页上预览按钮、卡片等元素的过渡效果，喜欢哪种就能复制对应样式。", "example": "先试一下鼠标移入卡片时的动画，再把对应的 CSS 放进网页。", "audience": "想快速比较交互细节的设计师和前端开发者。", "gain": 1036}]}, "year": {"time": "2026-12-26 00:38", "rows": [{"repo": "morluto/rea", "stars": 510574, "lang": "TypeScript", "rank": 1, "headline": "拆解一个软件功能背后的逻辑", "category": "软件分析", "summary": "帮助 AI 助手解释应用功能背后的实现，并给出判断依据。", "example": "在有权分析的软件里，选一个界面行为，查看助手如何解释它和程序逻辑的关系。", "audience": "需要理解既有软件行为的维护人员和授权研究者。", "created": "2026-04-14"}, {"repo": "mattpocock/skills", "stars": 357366, "lang": "Shell", "rank": 2, "headline": "先让 AI 追问，再动手写代码", "category": "AI 编程", "summary": "把梳理需求、拆分任务、测试等软件开发方法写成 AI 助手可复用的技能。", "example": "给出一个模糊的想法，让助手逐轮追问使用场景和边界，再形成任务清单。", "audience": "希望先把需求讨论清楚、再让 AI 动手开发的产品和工程团队。", "created": "2026-02-03"}, {"repo": "affaan-m/ECC", "stars": 328638, "lang": "JavaScript", "rank": 3, "headline": "让多个项目共用一套 AI 开发规则", "category": "AI 编程", "summary": "集中管理 AI 编程助手的技能、记忆和自动化规则，让不同项目复用同一套开发流程。", "example": "从示例中选出代码审查和测试规则，在团队项目里统一配置。", "audience": "需要长期维护多个 AI 编程环境的团队。", "created": "2026-01-18"}, {"repo": "deepseek-ai/deepseek-harness", "stars": 300241, "lang": "TypeScript", "rank": 4, "headline": "像搭积木一样组合编程助手", "category": "AI 开发", "summary": "把编程助手的功能拆成插件，让开发者能替换或扩展其中一部分。", "example": "为团队的内部工具写一个插件，让助手在执行任务时能调用它。", "audience": "需要定制编程助手或开发插件的工程师。", "created": "2026-08-13"}, {"repo": "multica-ai/andrej-karpathy-skills", "stars": 243139, "lang": "未标注", "rank": 5, "headline": "用一份文件约束 AI 的改动范围", "category": "AI 编程", "summary": "用一份项目说明文件提醒 Claude Code 先讲清假设、控制改动范围并验证结果。", "example": "把规则放进项目的 CLAUDE.md，让助手修复问题时只改相关文件并说明如何验证。", "audience": "希望减少 AI 过度修改、让代码变更更易审查的团队。", "created": "2026-01-27"}, {"repo": "DietrichGebert/ponytail", "stars": 219602, "lang": "JavaScript", "rank": 6, "headline": "写新代码之前，先看看能否复用", "category": "AI 编程", "summary": "让 AI 写代码前先检查现有功能够不够用，尽量减少新增代码。", "example": "要加日期筛选时，先让助手查项目里是否已有合适的日期组件。", "audience": "关注代码维护成本、希望减少重复实现的开发者。", "created": "2026-06-12"}, {"repo": "stablyai/orca", "stars": 212990, "lang": "TypeScript", "rank": 7, "headline": "用手机调度多台电脑上的 AI 助手", "category": "协作工具", "summary": "把多台电脑上的 AI 助手集中起来，从手机或团队聊天工具分配任务。", "example": "在 Slack 里提出任务，让工作站上的编程助手处理，再用手机查看进度。", "audience": "跨设备办公、已有编程助手订阅或运行环境的团队。", "created": "2026-03-17"}, {"repo": "ultraworkers/claw-code", "stars": 194091, "lang": "Rust", "rank": 8, "headline": "一个交给 AI 维护的 Rust 实验", "category": "开发实验", "summary": "用一个由 AI 助手维护的 Rust 项目，展示自动化开发和维护过程。", "example": "查看仓库的提交记录和说明，观察 AI 如何接手持续维护工作。", "audience": "研究自动化软件开发流程的人。作者将它定位为实验展示。", "created": "2026-03-31"}, {"repo": "Graphify-Labs/graphify", "stars": 164874, "lang": "Python", "rank": 9, "headline": "把散落的代码和文档连成知识图谱", "category": "知识管理", "summary": "把代码、文档、数据库结构和 PDF 里的关联整理成一张能查询的知识图谱。", "example": "接手陌生项目时，查询一个功能关联了哪些代码文件、数据表和说明文档。", "audience": "需要理解大型代码库或整理技术资料的开发者和研究人员。", "created": "2026-04-03"}, {"repo": "VoltAgent/awesome-design-md", "stars": 146168, "lang": "未标注", "rank": 10, "headline": "把网站的设计语言写给 AI 看", "category": "产品设计", "summary": "把常见网站的字体、配色和布局规则整理成 AI 能读的设计说明文件。", "example": "挑选一份 DESIGN.md，换成自己的品牌颜色，让编程助手按同一套规则生成多个页面。", "audience": "希望快速建立统一视觉风格的设计师、开发者和独立产品团队。", "created": "2026-03-31"}]}};
+const editions = [["标准", data], ...[]];
+let current = data;
+let editionMode = editions[0][0];
 const $=s=>document.querySelector(s);
 const repeat=(n,draw)=>Array.from({length:n},(_,i)=>draw(i)).join('');
 const paths={
@@ -182,7 +199,7 @@ const paths={
 const icon=id=>'<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[id]+'"/></svg>';
 $('.source').insertAdjacentHTML('beforeend',icon('external'));
 $('.search').insertAdjacentHTML('afterbegin',icon('search'));
-$('select').insertAdjacentHTML('beforebegin',icon('sort'));
+$('#sort').insertAdjacentHTML('beforebegin',icon('sort'));
 $('[data-view=saved]').insertAdjacentHTML('afterbegin',icon('bookmark'));
 $('.logo').innerHTML = repeat(12,i=>'<path d="M21 1h6l-1 17h-4Z" transform="rotate('+i*30+' 24 24)"/>');
 
@@ -198,20 +215,40 @@ try {
   persistent = false;
 }
 
-// 同一个仓库可能出现在多个榜单里。收藏只显示一份，采用最近的快照。
-for (const button of document.querySelectorAll('[data-view]')) {
-  button.hidden = button.dataset.view !== 'saved' && !data[button.dataset.view];
-}
+// 归档随首页一起带走，切换日期无需从 file:// 读取其他文件。
 const catalog = new Map();
-for (const group of Object.values(data).sort((a,b) => a.time.localeCompare(b.time))) {
-  for (const project of group.rows) catalog.set(project.repo, project);
+const datePicker = $('#edition-date');
+const modePicker = $('#edition-mode');
+const issueDay = issue => issue.daily.time.slice(0, 10);
+const dates = [...new Set(editions.map(([,issue]) => issueDay(issue)))].sort().reverse();
+datePicker.replaceChildren(...dates.map(day => new Option(day, day)));
+datePicker.value = issueDay(current);
+
+function selectDate() {
+  const matches = editions.filter(([,issue]) => issueDay(issue) === datePicker.value);
+  modePicker.replaceChildren(...matches.map(([mode]) => new Option(mode + '版', mode)));
+  if (matches.some(([mode]) => mode === editionMode)) modePicker.value = editionMode;
+  selectEdition();
+}
+
+function selectEdition() {
+  [editionMode, current] = editions.find(([mode, issue]) =>
+    issueDay(issue) === datePicker.value && mode === modePicker.value);
+  catalog.clear();
+  for (const group of Object.values(current).sort((a,b) => a.time.localeCompare(b.time))) {
+    for (const project of group.rows) catalog.set(project.repo, project);
+  }
+  for (const button of document.querySelectorAll('[data-view]')) {
+    button.hidden = button.dataset.view !== 'saved' && !current[button.dataset.view];
+  }
+  changeView(view === 'saved' || current[view] ? view : 'daily');
 }
 
 // 2. 搜索和排序。filter 会返回新数组，排序不会改变原榜排名。
 function findProjects(query, sort) {
   const source = view === 'saved'
     ? [...saved].map(repo => catalog.get(repo)).filter(Boolean)
-    : data[view].rows;
+    : current[view].rows;
 
   const projects = source.filter(project => {
     const {headline, repo, summary, category, lang, example, audience} = project;
@@ -285,11 +322,16 @@ function beijingDate() {
 }
 
 function updateIssue(count) {
-  const group = data[view];
+  const group = current[view];
   const local = view === 'saved';
   const year = view === 'year';
   const date = local ? '' : group.time.slice(0,10);
-  $('#date').textContent = local ? '本地收藏' : date.replaceAll('-', ' . ');
+  const oldDay = issueDay(current) !== beijingDate();
+  $('[data-view=daily]').textContent = oldDay ? '当日' : '今日';
+  $('[data-view=weekly]').textContent = oldDay ? '当周' : '本周';
+  $('[data-view=year]').textContent = oldDay ? '当年新项目' : '今年新项目';
+  gainLabel.daily = oldDay ? '当日' : '今日';
+  gainLabel.weekly = oldDay ? '当周' : '本周';
   const old = !local && date !== beijingDate();
   $('.source').hidden = local;
   if (year) {
@@ -301,10 +343,10 @@ function updateIssue(count) {
   const labels = {
     daily: 'GitHub Trending 日榜',
     weekly: 'GitHub Trending 周榜',
-    year: '今年创建的非 Fork 公开仓库，超过 1 万 Star，按总数取前十',
+    year: '当年创建的非 Fork 公开仓库，超过 1 万 Star，按总数取前十',
     saved: '本机收藏 · 仅展示本期收录项目'
   };
-  $('.caption span').textContent = labels[view] + ' · 标准版　/　' + count + ' 个项目'
+  $('.caption span').textContent = labels[view] + ' · ' + editionMode + '版　/　' + count + ' 个项目'
     + (old ? ' · 历史快照，数据截至 ' + date : '')
     + (persistent ? '' : ' · 收藏仅本次有效');
   const source = year ? 'GitHub 仓库搜索' : 'GitHub Trending';
@@ -316,12 +358,12 @@ function updateIssue(count) {
 // 4. 把当前选择变成屏幕上的项目列表。
 function render() {
   const query = $('input').value.trim().toLowerCase();
-  const sort = $('select').value;
+  const sort = $('#sort').value;
   const projects = findProjects(query, sort);
 
   updateIssue(projects.length);
   $('#clear').hidden = !query;
-  const emptyText = query ? '没有匹配的项目，换个关键词试试。' : view === 'year' ? '今年暂时没有符合条件的项目。' : '本期暂无收藏。点击项目旁的书签即可收藏。';
+  const emptyText = query ? '没有匹配的项目，换个关键词试试。' : view === 'year' ? '该年暂时没有符合条件的项目。' : '本期暂无收藏。点击项目旁的书签即可收藏。';
   $('#list').innerHTML = projects.map(projectHTML).join('') || '<p class="empty">' + emptyText + '</p>';
 }
 
@@ -336,7 +378,7 @@ function changeView(next) {
     year:   {'': '总 Star 最多', created: '最近创建'},
     saved:  {'': '收藏顺序', stars: '总 Star 最多'}
   };
-  $('select').replaceChildren(...Object.entries(options[view]).map(([key, label]) => new Option(label, key)));
+  $('#sort').replaceChildren(...Object.entries(options[view]).map(([key, label]) => new Option(label, key)));
   render();
 }
 
@@ -345,7 +387,7 @@ for (const button of document.querySelectorAll('[data-view]')) {
   button.onclick = () => changeView(button.dataset.view);
 }
 $('input').oninput = render;
-$('select').onchange = render;
+$('#sort').onchange = render;
 $('#clear').onclick = () => {
   $('input').value = '';
   $('input').focus();
@@ -378,7 +420,9 @@ $('#list').onclick = event => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) updateIssue(document.querySelectorAll('article').length);
 });
-changeView('daily');
+datePicker.onchange = selectDate;
+modePicker.onchange = selectEdition;
+selectDate();
 </script>
 </body>
 </html>

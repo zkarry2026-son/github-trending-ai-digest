@@ -1,0 +1,4 @@
+interface:
+  display_name: "开源速览"
+  short_description: "用自己的 AI 阅读 GitHub 热榜，生成离线中文速览并回看已保存的历史日期"
+  default_prompt: "用 $github-trending-digest 生成今天的中文开源速览，给我可打开的 HTML。"
